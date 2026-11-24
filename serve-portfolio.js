@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const { spawn } = require("node:child_process");
 
 const root = __dirname;
 const port = Number(process.env.PORT) || 8769;
@@ -116,6 +117,29 @@ server.on("error", (error) => {
 });
 
 server.listen(port, "127.0.0.1", () => {
-    console.log(`Portfolio ready at http://127.0.0.1:${port}/`);
-    console.log("Keep this window open while viewing the portfolio.");
+    const url = `http://127.0.0.1:${port}/`;
+    console.log(`Portfolio ready at ${url}`);
+
+    let browserCommand;
+    let browserArguments;
+    if (process.platform === "win32") {
+        browserCommand = "cmd.exe";
+        browserArguments = ["/d", "/s", "/c", "start", "", url];
+    } else if (process.platform === "darwin") {
+        browserCommand = "open";
+        browserArguments = [url];
+    } else {
+        browserCommand = "xdg-open";
+        browserArguments = [url];
+    }
+
+    const browser = spawn(browserCommand, browserArguments, {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+    });
+    browser.on("error", (error) => {
+        console.warn(`The portfolio opened at ${url}, but the browser could not be opened automatically: ${error.message}`);
+    });
+    browser.unref();
 });

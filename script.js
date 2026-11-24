@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 videoTitle.textContent = title;
 
                 if (window.location.protocol === "file:") {
-                    videoStatus.textContent = "Browsers block MP4 playback when this page is opened as a file. Close this player and open start-portfolio.bat.";
+                    videoStatus.textContent = "Browsers block MP4 playback when this page is opened as a file. Close this player and run npm start.";
                     videoStage.replaceChildren();
                     videoDialog.showModal();
                     revealVideo();

@@ -46,7 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const heroArt = document.querySelector(".hero-art");
     const artSphere = heroArt?.querySelector(".art-sphere");
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (cursorWave) {
+    const showCursorWave = window.matchMedia("(min-width: 901px) and (hover: hover) and (pointer: fine)").matches;
+    if (cursorWave && showCursorWave && !prefersReducedMotion.matches) {
         let scrollFrame = 0;
         const updateWaveFromScroll = () => {
             scrollFrame = 0;
@@ -71,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    if (artSphere && !prefersReducedMotion.matches && window.matchMedia("(pointer: fine)").matches) {
+    if (artSphere && showCursorWave && !prefersReducedMotion.matches) {
         let pointerFrame = 0;
         let pointerX = window.innerWidth / 2;
         let pointerY = window.innerHeight / 2;

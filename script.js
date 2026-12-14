@@ -43,9 +43,60 @@ document.addEventListener("DOMContentLoaded", () => {
     updateActiveLink();
 
     const cursorWave = document.querySelector(".cursor-wave");
-    const heroArt = document.querySelector(".hero-art");
-    const artSphere = heroArt?.querySelector(".art-sphere");
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMediaChange = (mediaQuery, listener) => {
+        if (typeof mediaQuery.addEventListener === "function") {
+            mediaQuery.addEventListener("change", listener);
+        } else {
+            mediaQuery.addListener(listener);
+        }
+    };
+    const introVideo = document.querySelector(".hero-video");
+    const heroSection = introVideo?.closest(".hero");
+    if (introVideo && heroSection) {
+        const syncIntroVideo = () => {
+            const bounds = heroSection.getBoundingClientRect();
+            if (document.hidden || prefersReducedMotion.matches || bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
+                introVideo.pause();
+                return;
+            }
+            const playback = introVideo.play();
+            if (playback && typeof playback.catch === "function") {
+                playback.catch((error) => {
+                    if (error.name !== "AbortError") {
+                        console.warn("The intro background video could not start playing.", error);
+                    }
+                });
+            }
+        };
+        if ("IntersectionObserver" in window) {
+            const introVideoObserver = new IntersectionObserver(([entry]) => {
+                if (entry.isIntersecting) {
+                    syncIntroVideo();
+                } else {
+                    introVideo.pause();
+                }
+            });
+            introVideoObserver.observe(heroSection);
+        } else {
+            let playbackFrame = 0;
+            const schedulePlaybackSync = () => {
+                if (playbackFrame) return;
+                playbackFrame = window.requestAnimationFrame(() => {
+                    playbackFrame = 0;
+                    syncIntroVideo();
+                });
+            };
+            window.addEventListener("scroll", schedulePlaybackSync, { passive: true });
+            window.addEventListener("resize", schedulePlaybackSync, { passive: true });
+            syncIntroVideo();
+        }
+        introVideo.addEventListener("error", () => {
+            console.error("The intro background video could not be loaded.", introVideo.currentSrc);
+        });
+        document.addEventListener("visibilitychange", syncIntroVideo);
+        onMediaChange(prefersReducedMotion, syncIntroVideo);
+    }
     const showCursorWave = window.matchMedia("(min-width: 901px) and (hover: hover) and (pointer: fine)").matches;
     if (cursorWave && showCursorWave && !prefersReducedMotion.matches) {
         let scrollFrame = 0;
@@ -63,37 +114,13 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("scroll", scheduleWaveUpdate, { passive: true });
         window.addEventListener("resize", scheduleWaveUpdate, { passive: true });
         updateWaveFromScroll();
-        prefersReducedMotion.addEventListener("change", (event) => {
+        onMediaChange(prefersReducedMotion, (event) => {
             if (event.matches) {
                 if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
                 scrollFrame = 0;
             }
             updateWaveFromScroll();
         });
-    }
-
-    if (artSphere && showCursorWave && !prefersReducedMotion.matches) {
-        let pointerFrame = 0;
-        let pointerX = window.innerWidth / 2;
-        let pointerY = window.innerHeight / 2;
-
-        const trackPointer = (event) => {
-            if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-            pointerX = event.clientX;
-            pointerY = event.clientY;
-
-            if (!pointerFrame) {
-                pointerFrame = window.requestAnimationFrame(() => {
-                    pointerFrame = 0;
-                    const offsetX = (pointerX / window.innerWidth - .5) * 28;
-                    const offsetY = (pointerY / window.innerHeight - .5) * 28;
-                    artSphere.style.setProperty("--sphere-x", `${offsetX}px`);
-                    artSphere.style.setProperty("--sphere-y", `${offsetY}px`);
-                });
-            }
-        };
-
-        window.addEventListener("pointermove", trackPointer, { passive: true });
     }
 
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
